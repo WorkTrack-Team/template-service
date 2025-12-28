@@ -1,0 +1,123 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: template-postgres
+    environment:
+      - POSTGRES_DB=TemplateDb
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=password
+    ports:
+      - "5434:5432"
+    volumes:
+      - template-postgres-data:/var/lib/postgresql/data
+    networks:
+      - template-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: template-redis
+    ports:
+      - "6381:6379"
+    volumes:
+      - template-redis-data:/data
+    networks:
+      - template-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  zookeeper:
+    image: confluentinc/cp-zookeeper:7.5.0
+    container_name: template-zookeeper
+    environment:
+      - ZOOKEEPER_CLIENT_PORT=2181
+      - ZOOKEEPER_TICK_TIME=2000
+    ports:
+      - "2183:2181"
+    networks:
+      - template-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "nc -z localhost 2181 || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  kafka:
+    image: confluentinc/cp-kafka:7.5.0
+    container_name: template-kafka
+    depends_on:
+      zookeeper:
+        condition: service_healthy
+    environment:
+      - KAFKA_BROKER_ID=1
+      - KAFKA_ZOOKEEPER_CONNECT=zookeeper:2181
+      - KAFKA_ADVERTISED_LISTENERS=PLAINTEXT://kafka:29092,PLAINTEXT_HOST://localhost:29094
+      - KAFKA_LISTENER_SECURITY_PROTOCOL_MAP=PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT
+      - KAFKA_INTER_BROKER_LISTENER_NAME=PLAINTEXT
+      - KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR=1
+    ports:
+      - "29094:29092"
+    networks:
+      - template-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "kafka-broker-api-versions --bootstrap-server localhost:29092 || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+
+  template-api:
+    build:
+      context: ../..
+      dockerfile: WorkTrack.Template.New/docker/Dockerfile
+      args:
+        GITHUB_TOKEN: ${GITHUB_TOKEN:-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}
+    container_name: template-api
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Docker
+      - ASPNETCORE_URLS=http://+:8080
+      - HTTP_PORT=5006
+      - ConnectionStrings__DefaultConnection=Host=postgres;Database=TemplateDb;Username=postgres;Password=password
+      - ConnectionStrings__Redis=redis:6379
+      - WorkTrack__Events__Broker=Kafka
+      - WorkTrack__Events__Storage=PostgreSql
+      - WorkTrack__Events__Kafka__BootstrapServers=kafka:29092
+      - WorkTrack__Events__Kafka__GroupId=template-service-group
+      - WorkTrack__Events__PostgreSql__ConnectionString=Host=postgres;Database=TemplateDb;Username=postgres;Password=password
+    ports:
+      - "5006:8080"
+    networks:
+      - template-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:8080/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+volumes:
+  template-postgres-data:
+  template-redis-data:
+
+networks:
+  template-network:
+    driver: bridge
+

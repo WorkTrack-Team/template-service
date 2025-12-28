@@ -1,0 +1,33 @@
+<Project>
+  <!-- Наследуем настройки из корневого Directory.Build.props (если есть) -->
+  <!-- В сгенерированном проекте этот файл будет в корне -->
+
+  <PropertyGroup>
+    <!-- Общие настройки для всех проектов WorkTrack -->
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>14</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+
+    <!-- Code Analysis -->
+    <EnableNETAnalyzers>true</EnableNETAnalyzers>
+    <AnalysisMode>AllEnabledByDefault</AnalysisMode>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <CodeAnalysisTreatWarningsAsErrors>true</CodeAnalysisTreatWarningsAsErrors>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+
+    <!-- StyleCop -->
+    <NoWarn>$(NoWarn);SA1600;SA1633;SA1200;SA1623;SA1202;SA1101;SA1642;SA1309;S125;</NoWarn>
+
+    <!-- .NET Analyzers -->
+    <NoWarn>$(NoWarn);CA1873;CA1848;CA1307;CA2007;CA1034;CA1805;CA1812;S125;</NoWarn>
+
+    <!-- SonarAnalyzer -->
+    <NoWarn>$(NoWarn);S2365;S125;</NoWarn>
+
+    <!-- NuGet -->
+    <NoWarn>$(NoWarn);NU1507;</NoWarn>
+  </PropertyGroup>
+</Project>
+

@@ -1,0 +1,102 @@
+syntax = "proto3";
+
+package template.registry;
+
+option csharp_namespace = "Template.Contracts.Protos";
+
+// Сервис для работы с шаблонами (для внутренней коммуникации между микросервисами)
+service TemplateRegistry {
+  // Получает информацию о шаблоне по ID
+  rpc GetTemplate (GetTemplateRequest) returns (GetTemplateResponse);
+  
+  // Получает опубликованную версию шаблона
+  rpc GetPublishedTemplate (GetPublishedTemplateRequest) returns (GetTemplateResponse);
+  
+  // Получает список шаблонов по типу и статусу
+  rpc ListTemplates (ListTemplatesRequest) returns (ListTemplatesResponse);
+  
+  // Проверяет существование шаблона
+  rpc TemplateExists (TemplateExistsRequest) returns (TemplateExistsResponse);
+  
+  // Получает контент шаблона по версии
+  rpc GetTemplateContent (GetTemplateContentRequest) returns (GetTemplateContentResponse);
+}
+
+// Запрос на получение шаблона
+message GetTemplateRequest {
+  string template_id = 1;
+  bool include_versions = 2; // Включать ли версии в ответ
+}
+
+// Запрос на получение опубликованного шаблона
+message GetPublishedTemplateRequest {
+  string template_id = 1;
+  string tenant_id = 2; // Для проверки доступа
+}
+
+// Запрос на получение списка шаблонов
+message ListTemplatesRequest {
+  string tenant_id = 1; // Опционально, для фильтрации по арендатору
+  string type = 2; // Опционально, фильтр по типу (Workspace, Project и т.д.)
+  string status = 3; // Опционально, фильтр по статусу (published, draft и т.д.)
+  int32 skip = 4; // Пагинация
+  int32 take = 5; // Пагинация
+}
+
+// Запрос на проверку существования шаблона
+message TemplateExistsRequest {
+  string template_id = 1;
+}
+
+// Запрос на получение контента шаблона
+message GetTemplateContentRequest {
+  string template_id = 1;
+  int32 version_number = 2; // Номер версии, 0 для последней опубликованной
+}
+
+// Ответ с информацией о шаблоне
+message GetTemplateResponse {
+  string template_id = 1;
+  string tenant_id = 2;
+  string type = 3;
+  string name = 4;
+  string description = 5;
+  int32 latest_version = 6;
+  int32 published_version = 7;
+  int32 usage_count = 8;
+  string status = 9;
+  int64 created_at = 10; // Unix timestamp
+  int64 updated_at = 11; // Unix timestamp
+  repeated TemplateVersionInfo versions = 12; // Только если include_versions = true
+}
+
+// Информация о версии шаблона
+message TemplateVersionInfo {
+  int32 version_number = 1;
+  string status = 2;
+  int64 created_at = 3; // Unix timestamp
+  int64 published_at = 4; // Unix timestamp, 0 если не опубликована
+}
+
+// Ответ со списком шаблонов
+message ListTemplatesResponse {
+  repeated GetTemplateResponse templates = 1;
+  int32 total_count = 2;
+  int32 skip = 3;
+  int32 take = 4;
+}
+
+// Ответ на проверку существования
+message TemplateExistsResponse {
+  bool exists = 1;
+}
+
+// Ответ с контентом шаблона
+message GetTemplateContentResponse {
+  string template_id = 1;
+  int32 version_number = 2;
+  string content = 3; // JSON контент шаблона
+  string content_hash = 4; // SHA256 хэш контента
+  int64 content_size = 5; // Размер в байтах
+}
+
